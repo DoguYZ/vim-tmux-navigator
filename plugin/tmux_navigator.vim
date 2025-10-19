@@ -14,12 +14,27 @@ function! s:VimNavigate(direction)
   endtry
 endfunction
 
+function! s:VimFullscreen()
+  if !exists('g:tmux_navigator_vim_fullscreen_state')
+    let g:tmux_navigator_vim_fullscreen_state = 0
+  endif
+  if g:tmux_navigator_vim_fullscreen_state
+    wincmd =
+    let g:tmux_navigator_vim_fullscreen_state = 0
+  else
+    wincmd _
+    wincmd |
+    let g:tmux_navigator_vim_fullscreen_state = 1
+  endif
+endfunction
+
 if !get(g:, 'tmux_navigator_no_mappings', 0)
   nnoremap <silent> <c-h> :<C-U>TmuxNavigateLeft<cr>
   nnoremap <silent> <c-j> :<C-U>TmuxNavigateDown<cr>
   nnoremap <silent> <c-k> :<C-U>TmuxNavigateUp<cr>
   nnoremap <silent> <c-l> :<C-U>TmuxNavigateRight<cr>
   nnoremap <silent> <c-\> :<C-U>TmuxNavigatePrevious<cr>
+  nnoremap <silent> <c-f> :<C-U>TmuxNavigateFullscreen<cr>
 
   if !empty($TMUX)
     function! IsFZF()
@@ -29,6 +44,7 @@ if !get(g:, 'tmux_navigator_no_mappings', 0)
     tnoremap <expr> <silent> <C-j> IsFZF() ? "\<C-j>" : "\<C-w>:\<C-U> TmuxNavigateDown\<cr>"
     tnoremap <expr> <silent> <C-k> IsFZF() ? "\<C-k>" : "\<C-w>:\<C-U> TmuxNavigateUp\<cr>"
     tnoremap <expr> <silent> <C-l> IsFZF() ? "\<C-l>" : "\<C-w>:\<C-U> TmuxNavigateRight\<cr>"
+    tnoremap <expr> <silent> <C-f> IsFZF() ? "\<C-f>" : "\<C-w>:\<C-U> TmuxNavigateFullscreen\<cr>"
   endif
 
   if !get(g:, 'tmux_navigator_disable_netrw_workaround', 0)
@@ -46,6 +62,7 @@ if empty($TMUX)
   command! TmuxNavigateUp call s:VimNavigate('k')
   command! TmuxNavigateRight call s:VimNavigate('l')
   command! TmuxNavigatePrevious call s:VimNavigate('p')
+  command! TmuxNavigateFullscreen call s:VimFullscreen()
   finish
 endif
 
@@ -54,6 +71,7 @@ command! TmuxNavigateDown call s:TmuxAwareNavigate('j')
 command! TmuxNavigateUp call s:TmuxAwareNavigate('k')
 command! TmuxNavigateRight call s:TmuxAwareNavigate('l')
 command! TmuxNavigatePrevious call s:TmuxAwareNavigate('p')
+command! TmuxNavigateFullscreen call s:TmuxFullscreen()
 
 if !exists("g:tmux_navigator_save_on_switch")
   let g:tmux_navigator_save_on_switch = 0
@@ -154,5 +172,12 @@ function! s:TmuxAwareNavigate(direction)
     let s:tmux_is_last_pane = 1
   else
     let s:tmux_is_last_pane = 0
+  endif
+endfunction
+
+function! s:TmuxFullscreen()
+  silent call s:TmuxCommand('resize-pane -Z')
+  if s:NeedsVitalityRedraw()
+    redraw!
   endif
 endfunction
